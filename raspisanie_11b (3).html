@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101719">
+<title>Расписание 11Б</title>
+<style>
+:root{color-scheme:dark;--bg:#101719;--panel:#192326;--muted:#91a3a4;--accent:#62d8c6;--line:#2a393b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#1c4546 0,transparent 34%),var(--bg);color:#edf7f5;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:22px 0 32px}.top{display:flex;justify-content:space-between;align-items:center}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700}.class{font-size:38px;font-weight:800;letter-spacing:-.04em;margin:3px 0}.date{color:var(--muted);font-size:13px}.mark{width:48px;height:48px;border-radius:16px;background:#1b4545;color:var(--accent);display:grid;place-items:center;font-size:25px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:24px 0 16px}.day{border:1px solid var(--line);background:var(--panel);color:#c5d4d2;border-radius:13px;padding:11px 2px;font-weight:700}.day.active{background:var(--accent);color:#10201e;border-color:var(--accent)}
+.card{background:rgba(25,35,38,.94);border:1px solid var(--line);border-radius:20px;padding:17px}.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.cardhead h2{font-size:18px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.lesson{display:flex;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.num{width:30px;height:30px;flex:none;border-radius:10px;background:#233638;color:var(--accent);display:grid;place-items:center;font-weight:800}.subject{font-weight:650}.room{font-size:12px;color:var(--muted);margin-top:3px}.empty{text-align:center;padding:32px 10px;color:var(--muted)}.empty b{display:block;color:#e7f2f0;margin:8px 0}
+.actions{display:flex;gap:9px;margin-top:14px}.btn{flex:1;border:1px solid var(--line);background:#1a292b;color:#eaf7f4;border-radius:13px;padding:12px;font-weight:700}.btn.primary{background:var(--accent);color:#10201e;border-color:var(--accent)}
+.editor{display:none;margin-top:14px}.editor.open{display:block}textarea{width:100%;min-height:190px;background:#0e1618;color:#edf7f5;border:1px solid var(--line);border-radius:13px;padding:12px;font:14px/1.6 system-ui;resize:vertical}.note{font-size:11px;line-height:1.45;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="eyebrow">ШКОЛЬНОЕ РАСПИСАНИЕ</div><div class="class">11Б</div><div class="date" id="date"></div></div><div class="mark">⌁</div></header>
+<nav class="days" id="days"></nav>
+<section class="card"><div class="cardhead"><h2 id="dayTitle">Понедельник</h2><span class="hint">МОЁ РАСПИСАНИЕ</span></div><div id="lessons"></div></section>
+<div class="actions"><button class="btn" id="editBtn">✎ Изменить</button><button class="btn primary" id="todayBtn">Сегодня</button></div>
+<section class="editor" id="editor"><p class="hint">Один урок на строку. Формат: Предмет — кабинет</p><textarea id="input" placeholder="Алгебра — 7&#10;История Казахстана — 18&#10;НВП — 9"></textarea><div class="actions"><button class="btn primary" id="saveBtn">Сохранить</button><button class="btn" id="cancelBtn">Отмена</button></div></section>
+<p class="note">Расписание хранится в этом браузере на телефоне. Выбери день и внеси свои уроки. День недели переключается автоматически.</p>
+</main>
+<script>
+const names=['Понедельник','Вторник','Среда','Четверг','Пятница'],short=['ПН','ВТ','СР','ЧТ','ПТ'];
+const initial={Понедельник:['Алгебра','История Казахстана','НВП'],Вторник:[],Среда:[],Четверг:[],Пятница:[]};
+let data;try{data=JSON.parse(localStorage.getItem('schedule11b'))||initial}catch(e){data=initial}
+let selected=names[Math.max(0,Math.min(4,new Date().getDay()-1))];
+const $=id=>document.getElementById(id);
+function render(){
+ $('date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
+ $('days').innerHTML=names.map((n,i)=>`<button class="day ${n===selected?'active':''}" data-day="${n}">${short[i]}</button>`).join('');
+ document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{selected=b.dataset.day;render();$('editor').classList.remove('open')});
+ $('dayTitle').textContent=selected;
+ const arr=data[selected]||[];
+ $('lessons').innerHTML=arr.length?arr.map((line,i)=>{let p=line.split(' — ');return `<div class="lesson"><div class="num">${i+1}</div><div><div class="subject">${escapeHtml(p[0])}</div>${p[1]?`<div class="room">Кабинет ${escapeHtml(p.slice(1).join(' — '))}</div>`:''}</div></div>`}).join(''):'<div class="empty">▦<b>Уроки пока не добавлены</b>Нажми «Изменить», чтобы заполнить день.</div>';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('editBtn').onclick=()=>{$('input').value=(data[selected]||[]).join('\n');$('editor').classList.toggle('open')};
+$('saveBtn').onclick=()=>{data[selected]=$('input').value.split('\n').map(x=>x.trim()).filter(Boolean);localStorage.setItem('schedule11b',JSON.stringify(data));$('editor').classList.remove('open');render()};
+$('cancelBtn').onclick=()=>$('editor').classList.remove('open');
+$('todayBtn').onclick=()=>{let d=new Date().getDay();selected=d>=1&&d<=5?names[d-1]:'Понедельник';render()};
+render();
+</script></body></html>
