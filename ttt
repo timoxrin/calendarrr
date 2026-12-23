@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расписание 11Б — вся неделя</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    min-height: 100vh;
+    padding: 12px;
+  }
+  .widget {
+    background: rgba(255,255,255,0.97);
+    border-radius: 20px;
+    padding: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .date { font-size: 0.95rem; color: #2a5298; font-weight: 600; }
+  .clock {
+    font-size: 1.2rem; font-weight: 700; color: #1e3c72;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-block {
+    margin-top: 12px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #e3e8f3;
+  }
+  .day-title {
+    background: #eef2fa;
+    padding: 8px 12px;
+    font-weight: 700;
+    color: #1e3c72;
+    font-size: 0.9rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-title.today {
+    background: #1976d2;
+    color: #fff;
+  }
+  .day-title .today-mark {
+    font-size: 0.7rem;
+    background: #fff;
+    color: #1976d2;
+    padding: 2px 6px;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+  .list { list-style: none; }
+  .item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid #f0f2f7;
+    font-size: 0.82rem;
+  }
+  .item:last-child { border-bottom: none; }
+  .item.current {
+    background: #e3f2fd;
+    border-left: 3px solid #1976d2;
+  }
+  .item.done { opacity: 0.45; text-decoration: line-through; }
+  .num {
+    font-weight: 700; color: #1e3c72;
+    min-width: 16px; text-align: center;
+  }
+  .time {
+    font-size: 0.72rem;
+    color: #666;
+    min-width: 72px;
+    font-variant-numeric: tabular-nums;
+  }
+  .task { flex: 1; color: #333; }
+  .room {
+    font-size: 0.68rem; color: #666;
+    background: #e8edf7; padding: 1px 5px;
+    border-radius: 6px; font-weight: 600;
+  }
+  .badge {
+    font-size: 0.6rem; background: #1976d2; color: #fff;
+    padding: 1px 5px; border-radius: 8px; font-weight: 600;
+  }
+  .lineup {
+    background: #fff3cd; color: #856404;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-bottom: 1px solid #f0f2f7;
+  }
+  .lineup.active { background: #ffe082; }
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="header">
+    <div class="date" id="date"></div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div id="days"></div>
+</div>
+
+<script>
+  const timesRegular = ["08:00","08:45","09:40","10:25","11:20","12:05","12:50","13:35"];
+  const timesMonday  = ["08:10","08:55","09:50","10:35","11:30","12:15","13:00"];
+
+  const schedule = {
+    1: {
+      name: "Понедельник",
+      lineup: true,
+      items: [
+        { subject: "Алгебра и начала анализа", room: "7" },
+        { subject: "История Казахстана",       room: "18" },
+        { subject: "НВП",                      room: "9" },
+        { subject: "Физическая культура",      room: "СЗ" },
+        { subject: "Русская литература",       room: "21" },
+        { subject: "Казахский язык и литература", room: "11" },
+        { subject: "Классный час",             room: "" },
+      ]
+    },
+    2: {
+      name: "Вторник",
+      items: [
+        { subject: "Физика",                   room: "5" },
+        { subject: "Иностранный язык",         room: "4" },
+        { subject: "Информатика",              room: "20" },
+        { subject: "Всемирная история",        room: "18" },
+        { subject: "Геометрия",                room: "7" },
+        { subject: "Химия",                    room: "20" },
+        { subject: "Казахский язык и литература", room: "11" },
+      ]
+    },
+    3: {
+      name: "Среда",
+      items: [
+        { subject: "География",                room: "19" },
+        { subject: "Алгебра и начала анализа", room: "7" },
+        { subject: "Химия",                    room: "4" },
+        { subject: "Казахский язык и литература", room: "11" },
+        { subject: "Иностранный язык",         room: "20" },
+        { subject: "Биология",                 room: "22" },
+        { subject: "Алгебра и начала анализа", room: "7" },
+      ]
+    },
+    4: {
+      name: "Четверг",
+      items: [
+        { subject: "История Казахстана",       room: "18" },
+        { subject: "Информатика",              room: "24" },
+        { subject: "Казахский язык и литература", room: "11" },
+        { subject: "Русский язык",             room: "21" },
+        { subject: "Физическая культура",      room: "СЗ" },
+        { subject: "География",                room: "19" },
+        { subject: "Геометрия",                room: "7" },
+      ]
+    },
+    5: {
+      name: "Пятница",
+      items: [
+        { subject: "Биология",                 room: "22" },
+        { subject: "Физика",                   room: "5" },
+        { subject: "Алгебра и начала анализа", room: "7" },
+        { subject: "Русская литература",       room: "21" },
+        { subject: "Иностранный язык",         room: "20" },
+        { subject: "Физическая культура",      room: "СЗ" },
+        { subject: "Основы права",             room: "24" },
+      ]
+    }
+  };
+
+  function toMinutes(t) {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function render() {
+    const now = new Date();
+    const today = now.getDay();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    document.getElementById("date").textContent =
+      now.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+    document.getElementById("clock").textContent =
+      now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    const daysEl = document.getElementById("days");
+    daysEl.innerHTML = "";
+
+    [1,2,3,4,5].forEach(day => {
+      const dayData = schedule[day];
+      const times = day === 1 ? timesMonday : timesRegular;
+      const isToday = day === today;
+
+      const block = document.createElement("div");
+      block.className = "day-block";
+
+      const title = document.createElement("div");
+      title.className = "day-title" + (isToday ? " today" : "");
+      title.innerHTML = dayData.name + (isToday ? '<span class="today-mark">сегодня</span>' : "");
+      block.appendChild(title);
+
+      const list = document.createElement("ul");
+      list.className = "list";
+
+      if (dayData.lineup) {
+        const li = document.createElement("li");
+        li.className = "lineup" + (isToday && nowMin >= 480 && nowMin < 490 ? " active" : "");
+        li.textContent = "🔔 Линейка 08:00–08:10";
+        list.appendChild(li);
+      }
+
+      dayData.items.forEach((item, i) => {
+        const li = document.createElement("li");
+        li.className = "item";
+
+        const start = toMinutes(times[i]);
+        const end = start + 40;
+
+        if (isToday) {
+          if (nowMin >= end) li.classList.add("done");
+          else if (nowMin >= start && nowMin < end) {
+            li.classList.add("current");
+          }
+        }
+
+        li.innerHTML = `
+          <span class="num">${i + 1}</span>
+          <span class="time">${times[i]}</span>
+          <span class="task">${item.subject}</span>
+          ${item.room ? `<span class="room">${item.room}</span>` : ""}
+          ${isToday && nowMin >= start && nowMin < end ? '<span class="badge">сейчас</span>' : ""}
+        `;
+        list.appendChild(li);
+      });
+
+      block.appendChild(list);
+      daysEl.appendChild(block);
+    });
+  }
+
+  render();
+  setInterval(render, 1000);
+</script>
+</body>
+</html>
